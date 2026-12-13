@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- 知否 (ZhiFou) · 无底色等轴几何「知」矢量标志 -->
+  <g stroke="currentColor" stroke-width="4.2" stroke-linecap="butt" stroke-linejoin="miter">
+    <!-- 矢 · 上撇折横 -->
+    <polyline points="16,18 66,47 145,47" />
+    <!-- 矢 · 中横 -->
+    <line x1="66" y1="92.25" x2="145" y2="92.25" />
+    <!-- 矢 · 中竖折底横 -->
+    <polyline points="100,47 100,137.5 145,137.5" />
+    <!-- 矢 · 下撇延伸线 -->
+    <line x1="100" y1="137.5" x2="22" y2="182.5" />
+  </g>
+  <!-- 口 · 右侧 30° 等轴透视实心面 -->
+  <polygon points="143.5,44.9 185.5,20.65 185.5,163.85 143.5,139.6" fill="currentColor" />
+</svg>

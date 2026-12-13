@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>知否 ZhiFou · 点线面体四维全息百科与深度研报平台</title>
+  <meta name="description" content="知否（ZhiFou）— 以「点·线·面·体」四维坐标与中英多源实证检索，将任意词语、历史人物、学术命题或产业赛道编纂为含交互式思维导图、多维雷达图与立体拓扑图的深度图文研报。"/>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg"/>
+  <link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+  <!-- Top Commercial Header -->
+  <header class="zf-header">
+    <div class="zf-header-inner">
+      <a class="zf-brand" href="./">
+        <span class="zf-logo-mark" id="zf-brand-logo" aria-label="知否矢量标志">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="4.6" stroke-linecap="butt" stroke-linejoin="miter">
+              <polyline points="16,18 66,47 145,47"/>
+              <line x1="66" y1="92.25" x2="145" y2="92.25"/>
+              <polyline points="100,47 100,137.5 145,137.5"/>
+              <line x1="100" y1="137.5" x2="22" y2="182.5"/>
+            </g>
+            <polygon points="143.5,44.9 185.5,20.65 185.5,163.85 143.5,139.6" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="zf-brand-text">
+          <div class="zf-brand-name">知否 <span class="zf-brand-en">ZhiFou Atlas</span></div>
+          <div class="zf-brand-tagline">点 · 线 · 面 · 体 四维全息百科与可核验深度研报</div>
+        </div>
+      </a>
+
+      <div class="zf-header-controls">
+        <div class="zf-conn-pill is-cloud" id="zf-conn-pill">
+          <span class="zf-conn-dot"></span>
+          <span id="zf-conn-text">正在检测本机 Copilot 与云端千问引擎…</span>
+        </div>
+
+        <div class="zf-model-picker-wrap">
+          <span class="zf-model-label">推演模型</span>
+          <select id="zf-model-select" class="zf-model-select" aria-label="选择推演大模型"></select>
+        </div>
+
+        <button type="button" class="zf-icon-btn" id="zf-settings-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          引擎配置
+        </button>
+
+        <button type="button" class="zf-icon-btn" id="zf-theme-btn" aria-label="切换阅读外观">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          外观
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Research Command & Omnibar -->
+  <section class="zf-omni-band">
+    <form class="zf-omni-inner" id="zf-search-form">
+      <div class="zf-search-bar">
+        <input
+          id="zf-query-input"
+          class="zf-search-input"
+          type="text"
+          placeholder="输入任意概念、历史人物、学术命题或产业赛道（如：王阳明、量子纠缠、低空经济、博弈论）…"
+          autocomplete="off"
+        />
+        <div class="zf-search-opts">
+          <select id="zf-mode-select" class="zf-pill-select" aria-label="研报模式">
+            <option value="encyclopedia">深度百科考据</option>
+            <option value="industry">商业全景研报</option>
+            <option value="solution">可执行落地方案</option>
+          </select>
+          <select id="zf-depth-select" class="zf-pill-select" aria-label="推演深度">
+            <option value="standard">标准精要</option>
+            <option value="comprehensive">长卷深潜</option>
+          </select>
+          <button type="submit" id="zf-submit-btn" class="zf-primary-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            知否推演
+          </button>
+        </div>
+      </div>
+
+      <div class="zf-omni-subrow">
+        <div class="zf-quick-list">
+          <span class="zf-quick-label">典藏与热搜命题：</span>
+          <button type="button" class="zf-topic-chip" data-quick-topic="博弈论" data-quick-mode="encyclopedia">博弈论</button>
+          <button type="button" class="zf-topic-chip" data-quick-topic="霍去病" data-quick-mode="encyclopedia">霍去病</button>
+          <button type="button" class="zf-topic-chip" data-quick-topic="全固态电池" data-quick-mode="industry">全固态电池</button>
+          <button type="button" class="zf-topic-chip" data-quick-topic="具身智能" data-quick-mode="industry">具身智能</button>
+          <button type="button" class="zf-topic-chip" data-quick-topic="第一性原理" data-quick-mode="encyclopedia">第一性原理</button>
+          <button type="button" class="zf-topic-chip" data-quick-topic="王阳明心学" data-quick-mode="encyclopedia">王阳明心学</button>
+          <button type="button" class="zf-topic-chip" data-quick-topic="低空经济" data-quick-mode="industry">低空经济</button>
+        </div>
+        <input
+          id="zf-focus-input"
+          class="zf-focus-input"
+          type="text"
+          placeholder="可选：指定切入视角或商业诉求…"
+          aria-label="指定切入视角"
+        />
+      </div>
+    </form>
+  </section>
+
+  <!-- Three-Column Commercial Editorial Workspace -->
+  <main class="zf-workspace">
+    <!-- Left Vault Sidebar -->
+    <aside class="zf-vault-rail" aria-label="知否藏书阁">
+      <div class="zf-rail-head">
+        <h2 class="zf-rail-title">知否藏书阁</h2>
+        <span class="zf-count-badge" id="zf-vault-count">5 卷</span>
+      </div>
+      <input
+        type="search"
+        id="zf-vault-search"
+        class="zf-vault-filter"
+        placeholder="筛选已存长卷…"
+        aria-label="筛选藏书阁长卷"
+      />
+      <div class="zf-vault-items" id="zf-vault-list"></div>
+    </aside>
+
+    <!-- Center Rich HTML & Graphical Dossier -->
+    <div class="zf-main-col">
+      <div id="zf-live-box" class="zf-live-progress" hidden></div>
+
+      <div class="zf-view-toolbar">
+        <div class="zf-view-tabs" role="tablist" aria-label="结果呈现视图">
+          <button type="button" class="zf-view-tab is-active" data-view-tab="all">全息图文精排</button>
+          <button type="button" class="zf-view-tab" data-view-tab="mindmap">交互思维导图</button>
+          <button type="button" class="zf-view-tab" data-view-tab="charts">多维图表矩阵</button>
+          <button type="button" class="zf-view-tab" data-view-tab="refs">实证文献台账</button>
+        </div>
+
+        <div class="zf-export-bar">
+          <button type="button" class="zf-icon-btn" id="zf-export-html-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出 HTML 报告
+          </button>
+          <button type="button" class="zf-icon-btn" id="zf-print-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            打印 / PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="zf-report-canvas"></div>
+    </div>
+
+    <!-- Right Sticky Dimension Compass & TOC -->
+    <aside class="zf-toc-rail" aria-label="四维结构罗盘与目录">
+      <div class="zf-rail-head">
+        <h2 class="zf-rail-title">四维结构罗盘</h2>
+      </div>
+      <div id="zf-compass-box"></div>
+      <div id="zf-toc-meta"></div>
+      <nav class="zf-toc-links" aria-label="章节快速跳转">
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-overview"><span>总纲与实证档案</span><span>00</span></button>
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-mindmap"><span>全息思维导图</span><span>图谱</span></button>
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-point"><span>一、点 · 第一性原理</span><span>P</span></button>
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-line"><span>二、线 · 演化时间轴</span><span>L</span></button>
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-plane"><span>三、面 · 矩阵与雷达</span><span>M</span></button>
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-cube"><span>四、体 · 拓扑与方案</span><span>S</span></button>
+        <button type="button" class="zf-toc-link" data-toc-jump="sec-refs"><span>五、可核验文献台账</span><span>R#</span></button>
+      </nav>
+    </aside>
+  </main>
+
+  <!-- Engine & Model Configuration Modal -->
+  <div class="zf-modal-backdrop" id="zf-settings-modal" hidden>
+    <div class="zf-modal" role="dialog" aria-modal="true" aria-labelledby="zf-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="zf-modal-title" style="margin:0;font-size:17px;color:var(--ink-strong)">模型路由与本机 Copilot / 千问 Qwen 配置</h3>
+        <button type="button" class="zf-mini-btn" id="zf-modal-close">关闭</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-secondary);line-height:1.6">
+        <strong>双模零门槛说明：</strong>① 当您在自己电脑打开本页且本机运行 DSH 时，页面自动直连您的 <strong>GitHub Copilot 全部 17 款模型</strong>；② 公开访客无需填写任何密钥即可免费使用云端免密引擎，也可与 <strong>Boop</strong> 共享硅基流动免费 <strong>Qwen2.5-7B</strong> 密钥或 GitHub Models 令牌（仅保存在当前浏览器本地）。
+      </div>
+
+      <div class="zf-field">
+        <label for="cfg-qwen-key">硅基流动免费千问 Qwen API Key（可选，与同域名 Boop 自动共享）</label>
+        <input id="cfg-qwen-key" type="password" placeholder="sk-... (留空则自动走公网免密智能通道)"/>
+      </div>
+
+      <div class="zf-field">
+        <label for="cfg-gh-token">GitHub Models 个人访问令牌（可选，调用 models.github.ai 免费模型）</label>
+        <input id="cfg-gh-token" type="password" placeholder="github_pat_..."/>
+      </div>
+
+      <div class="zf-field">
+        <label for="cfg-dash-key">阿里云百炼 DashScope Key（可选，调用 Qwen-Plus）</label>
+        <input id="cfg-dash-key" type="password" placeholder="sk-..."/>
+      </div>
+
+      <div class="zf-field">
+        <label for="cfg-local-url">本机 DSH Copilot 网关地址（仅本机回环访问）</label>
+        <input id="cfg-local-url" type="url" value="http://127.0.0.1:3080/wanwu-bida/api"/>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button type="button" class="zf-primary-btn" id="zf-settings-save">保存并重新检测引擎</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="zf-toast" id="zf-toast" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
