@@ -8,7 +8,7 @@ import {
   renderSourceDonutSvg,
   formatRichProse,
   buildStandaloneRichHtml
-} from "./charts.js";
+} from "./charts.js?v=20261214b";
 
 import {
   buildAvailableModelList,
@@ -16,8 +16,9 @@ import {
   saveUserModelConfig,
   probeEnvironment,
   runBrowserCloudResearch,
-  runLocalCopilotResearch
-} from "./engine.js";
+  runLocalCopilotResearch,
+  fetchLocalVaultReport
+} from "./engine.js?v=20261214b";
 
 const LOCAL_VAULT_KEY = "zhifou_user_vault_v1";
 
@@ -85,18 +86,38 @@ function renderCitationBadges(ids) {
     .join("");
 }
 
+const hydratedCache = new Map();
+
 function getAllReports() {
-  const map = new Map();
-  for (const r of state.userVault) map.set(r.id || r.query, r);
-  if (state.env?.localInitialReport) {
-    map.set(state.env.localInitialReport.id, state.env.localInitialReport);
-  }
-  for (const r of state.exemplars) {
-    if (![...map.values()].some((x) => x.query === r.query)) {
-      map.set(r.id, r);
+  const list = [];
+  const seenQueries = new Set();
+  const pushUnique = (r) => {
+    if (!r || !(r.id || r.query)) return;
+    const normQ = String(r.query || r.title || "").trim();
+    if (normQ && seenQueries.has(normQ)) return;
+    if (normQ) seenQueries.add(normQ);
+    list.push(hydratedCache.get(r.id) || r);
+  };
+
+  for (const r of state.userVault) pushUnique(r);
+  if (state.env?.localInitialReport) pushUnique(state.env.localInitialReport);
+  for (const s of state.env?.localVaultSummaries || []) pushUnique(s);
+  for (const r of state.exemplars) pushUnique(r);
+  return list;
+}
+
+async function ensureFullReport(item) {
+  if (!item) return null;
+  if (item.point && Array.isArray(item.point.items)) return item;
+  if (hydratedCache.has(item.id)) return hydratedCache.get(item.id);
+  if (state.env?.localCopilotConnected && item.id) {
+    const full = await fetchLocalVaultReport(state.env.localBridgeUrl, item.id);
+    if (full) {
+      hydratedCache.set(full.id, full);
+      return full;
     }
   }
-  return [...map.values()];
+  return item;
 }
 
 function renderModelSelector() {
@@ -131,7 +152,7 @@ function renderModelSelector() {
     )
     .join("");
 
-  let defaultId = cfg.preferredRoute;
+  let defaultId = cfg.preferredRouteV2 || "";
   if (!options.some((o) => o.id === defaultId)) {
     if (env.localCopilotConnected && env.copilotDefault) {
       defaultId = `copilot-bridge::${env.copilotDefault.provider}::${env.copilotDefault.model}`;
@@ -321,7 +342,11 @@ function renderActiveReport() {
       }
     </section>
 
-    ${renderMindMapBlock(r)}
+    ${
+      (r.point?.items?.length || r.line?.timeline?.length || r.plane?.facets?.length || r.cube?.systemLoops?.length)
+        ? renderMindMapBlock(r)
+        : ""
+    }
 
     <!-- 1. POINT -->
     <section class="zf-section" id="sec-point">
@@ -330,22 +355,28 @@ function renderActiveReport() {
         <h2 class="zf-sec-title">核心公理与本质界定</h2>
         ${r.point?.thesis ? `<p class="zf-sec-thesis">${formatRichProse(r.point.thesis)}</p>` : ""}
       </div>
-      <div class="zf-cards-2col">
-        ${(r.point?.items || [])
-          .map(
-            (it) => `<div class="zf-item-card" id="card-${esc(it.id)}">
-            <div class="zf-item-top">
-              <span class="zf-item-id zf-id--point">${esc(it.id || "P")}</span>
-              ${it.tag ? `<span class="zf-item-tag">${esc(it.tag)}</span>` : ""}
-            </div>
-            <h3 class="zf-item-title">${esc(it.title)}</h3>
-            ${it.summary ? `<div class="zf-item-summary">${esc(it.summary)}</div>` : ""}
-            <p class="zf-item-prose">${formatRichProse(it.deepDive || "")} ${renderCitationBadges(it.citations)}</p>
-            ${it.anchorFormulaOrFact ? `<div class="zf-anchor-code">${esc(it.anchorFormulaOrFact)}</div>` : ""}
-          </div>`
-          )
-          .join("")}
-      </div>
+      ${
+        (r.point?.items || []).length
+          ? `<div class="zf-cards-2col">
+              ${(r.point?.items || [])
+                .map(
+                  (it) => `<div class="zf-item-card" id="card-${esc(it.id)}">
+                  <div class="zf-item-top">
+                    <span class="zf-item-id zf-id--point">${esc(it.id || "P")}</span>
+                    ${it.tag ? `<span class="zf-item-tag">${esc(it.tag)}</span>` : ""}
+                  </div>
+                  <h3 class="zf-item-title">${esc(it.title)}</h3>
+                  ${it.summary ? `<div class="zf-item-summary">${esc(it.summary)}</div>` : ""}
+                  <p class="zf-item-prose">${formatRichProse(it.deepDive || "")} ${renderCitationBadges(it.citations)}</p>
+                  ${it.anchorFormulaOrFact ? `<div class="zf-anchor-code">${esc(it.anchorFormulaOrFact)}</div>` : ""}
+                </div>`
+                )
+                .join("")}
+            </div>`
+          : state.isRunning
+            ? `<div class="zf-sec-pending">正在编纂本卷内容…</div>`
+            : ""
+      }
     </section>
 
     <!-- 2. LINE -->
@@ -355,6 +386,12 @@ function renderActiveReport() {
         <h2 class="zf-sec-title">历史演进与因果脉络</h2>
         ${r.line?.thesis ? `<p class="zf-sec-thesis">${formatRichProse(r.line.thesis)}</p>` : ""}
       </div>
+
+      ${
+        !(r.line?.timeline || []).length && !(r.line?.threads || []).length && state.isRunning
+          ? `<div class="zf-sec-pending">正在编纂本卷内容…</div>`
+          : ""
+      }
 
       ${
         (r.line?.timeline || []).length
@@ -401,13 +438,19 @@ function renderActiveReport() {
         .join("")}
     </section>
 
-    <!-- 3. PLANE -->
+      <!-- 3. PLANE -->
     <section class="zf-section" id="sec-plane">
       <div class="zf-sec-head">
         <div class="zf-sec-kicker zf-kicker--plane">三 · 面</div>
         <h2 class="zf-sec-title">多维格局与量化对照</h2>
         ${r.plane?.thesis ? `<p class="zf-sec-thesis">${formatRichProse(r.plane.thesis)}</p>` : ""}
       </div>
+
+      ${
+        !(r.plane?.facets || []).length && state.isRunning
+          ? `<div class="zf-sec-pending">正在编纂本卷内容…</div>`
+          : ""
+      }
 
       <div class="zf-cards-2col">
         ${(r.plane?.facets || [])
@@ -480,6 +523,12 @@ function renderActiveReport() {
         <h2 class="zf-sec-title">系统拓扑与行动蓝图</h2>
         ${r.cube?.thesis ? `<p class="zf-sec-thesis">${formatRichProse(r.cube.thesis)}</p>` : ""}
       </div>
+
+      ${
+        !(r.cube?.systemLoops || []).length && !(r.cube?.topologyGraph?.nodes || []).length && state.isRunning
+          ? `<div class="zf-sec-pending">正在编纂本卷内容…</div>`
+          : ""
+      }
 
       ${
         r.cube?.topologyGraph?.nodes?.length
@@ -585,6 +634,22 @@ function renderLiveProgress(prog) {
     </div>`;
 }
 
+function partialFingerprint(r) {
+  if (!r) return "";
+  return [
+    r.title || "",
+    r.abstract ? r.abstract.length : 0,
+    (r.hardFacts || []).length,
+    (r.references || []).length,
+    (r.point?.items || []).length,
+    (r.line?.timeline || []).length,
+    (r.line?.threads || []).length,
+    (r.plane?.facets || []).length,
+    (r.cube?.systemLoops || []).length,
+    (r.cube?.topologyGraph?.nodes || []).length
+  ].join("|");
+}
+
 async function triggerResearch() {
   if (state.isRunning) return;
   const qEl = document.getElementById("zf-query-input");
@@ -603,6 +668,30 @@ async function triggerResearch() {
     submitBtn.textContent = "生成中…";
   }
 
+  // Immediately switch canvas to the new topic so the user never stares at the old article
+  state.activeReport = {
+    id: `live-${Date.now()}`,
+    query,
+    title: query,
+    subtitle: "正在实时检索权威文献并编纂四维长卷…",
+    category: "实时编纂中",
+    abstract: "",
+    hardFacts: [],
+    visualAssets: [],
+    keyMetrics: [],
+    point: { thesis: "", items: [] },
+    line: { thesis: "", timeline: [], threads: [] },
+    plane: { thesis: "", facets: [], spectrumChart: { bars: [] } },
+    cube: { thesis: "", systemLoops: [], actionBlueprint: [] },
+    references: []
+  };
+  state.mindMapCollapsed.clear();
+  state.viewTab = "all";
+  updateViewTabButtons();
+  renderVaultSidebar();
+  renderActiveReport();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
   renderLiveProgress({ message: `正在检索「${query}」并编纂全息长卷…` });
 
   const params = {
@@ -612,25 +701,45 @@ async function triggerResearch() {
     routeId: state.selectedRouteId
   };
 
+  let lastFp = "";
+  const handleProgress = (p) => {
+    renderLiveProgress(p);
+    if (p?.partialReport) {
+      const fp = partialFingerprint(p.partialReport);
+      if (fp !== lastFp) {
+        lastFp = fp;
+        state.activeReport = p.partialReport;
+        renderActiveReport();
+      }
+    }
+  };
+
   try {
     let report;
     if (String(state.selectedRouteId).startsWith("copilot-bridge::") && state.env?.localCopilotConnected) {
-      report = await runLocalCopilotResearch(
-        state.env.localBridgeUrl,
-        params,
-        (p) => renderLiveProgress(p),
-        state.abortCtrl.signal
-      );
+      try {
+        report = await runLocalCopilotResearch(
+          state.env.localBridgeUrl,
+          params,
+          handleProgress,
+          state.abortCtrl.signal
+        );
+      } catch (localErr) {
+        if (state.abortCtrl?.signal.aborted) throw localErr;
+        handleProgress({ message: "本机通道异常，已自动切换至云端引擎继续生成…" });
+        report = await runBrowserCloudResearch(params, state.env, handleProgress, state.abortCtrl.signal);
+      }
     } else {
       report = await runBrowserCloudResearch(
         params,
         state.env,
-        (p) => renderLiveProgress(p),
+        handleProgress,
         state.abortCtrl.signal
       );
     }
 
     if (report) {
+      hydratedCache.set(report.id, report);
       saveReportToUserVault(report);
       state.activeReport = report;
       state.mindMapCollapsed.clear();
@@ -638,7 +747,6 @@ async function triggerResearch() {
       updateViewTabButtons();
       renderVaultSidebar();
       renderActiveReport();
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   } catch (err) {
     if (!state.abortCtrl?.signal.aborted) {
@@ -648,6 +756,7 @@ async function triggerResearch() {
     state.isRunning = false;
     state.abortCtrl = null;
     renderLiveProgress(null);
+    renderActiveReport();
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.textContent = "知否";
@@ -699,7 +808,7 @@ function bindEvents() {
 
   document.getElementById("zf-model-select")?.addEventListener("change", (e) => {
     state.selectedRouteId = e.target.value;
-    saveUserModelConfig({ preferredRoute: state.selectedRouteId });
+    saveUserModelConfig({ preferredRouteV2: state.selectedRouteId });
   });
 
   document.getElementById("zf-search-form")?.addEventListener("submit", (e) => {
@@ -708,7 +817,7 @@ function bindEvents() {
   });
 
   document.querySelectorAll("[data-quick-topic]").forEach((chip) => {
-    chip.addEventListener("click", () => {
+    chip.addEventListener("click", async () => {
       const topic = chip.getAttribute("data-quick-topic") || "";
       const mode = chip.getAttribute("data-quick-mode") || "encyclopedia";
       const qEl = document.getElementById("zf-query-input");
@@ -717,7 +826,8 @@ function bindEvents() {
       if (mEl) mEl.value = mode;
       const existing = getAllReports().find((r) => r.query === topic);
       if (existing) {
-        state.activeReport = existing;
+        const full = await ensureFullReport(existing);
+        state.activeReport = full || existing;
         state.mindMapCollapsed.clear();
         renderVaultSidebar();
         renderActiveReport();
@@ -738,7 +848,8 @@ function bindEvents() {
     const id = btn.getAttribute("data-report-id");
     const found = getAllReports().find((r) => r.id === id);
     if (found) {
-      state.activeReport = found;
+      const full = await ensureFullReport(found);
+      state.activeReport = full || found;
       state.mindMapCollapsed.clear();
       renderVaultSidebar();
       renderActiveReport();
@@ -877,7 +988,8 @@ async function bootstrap() {
   const all = getAllReports();
   const qParam = urlParams.get("q");
   const matchedByQ = qParam ? all.find((r) => r.query === qParam || String(r.title || "").includes(qParam)) : null;
-  state.activeReport = matchedByQ || env.localInitialReport || all[0] || null;
+  const pick = matchedByQ || env.localInitialReport || all[0] || null;
+  state.activeReport = await ensureFullReport(pick);
 
   updateViewTabButtons();
   renderModelSelector();

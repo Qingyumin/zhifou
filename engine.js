@@ -140,8 +140,25 @@ export async function probeEnvironment() {
       const data = await resp.json();
       if (data && data.ok) {
         result.localCopilotConnected = true;
-        result.copilotDefault = data.models?.current || null;
-        result.copilotModels = (data.models?.options || []).map((m) => ({
+        const rawOptions = Array.isArray(data.models?.options) ? data.models.options : [];
+        const hasCopilot = rawOptions.some((m) => m.provider === "github-copilot");
+        const filtered = hasCopilot
+          ? rawOptions.filter((m) => m.provider === "github-copilot")
+          : rawOptions;
+        const fastOrder = ["gemini-4-hydrogen", "mai-code-2-flash", "gpt-6-luna", "gemini-4-neon", "gpt-6.1-sol"];
+        filtered.sort((a, b) => {
+          const ia = fastOrder.indexOf(a.model);
+          const ib = fastOrder.indexOf(b.model);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return 0;
+        });
+        const fastPick = filtered.find((m) => fastOrder.includes(m.model));
+        result.copilotDefault = fastPick
+          ? { provider: fastPick.provider, model: fastPick.model }
+          : data.models?.current || null;
+        result.copilotModels = filtered.map((m) => ({
           id: `copilot-bridge::${m.provider}::${m.model}`,
           group: "本机 Copilot 直连",
           label: m.modelName || m.model,
@@ -782,7 +799,25 @@ export async function runBrowserCloudResearch(params, env, onProgress, signal) {
   onProgress?.({
     phase: "streaming_quad",
     message: `已获取 ${empirical.references.length} 篇实证文献，正在生成「点·线·面·体」全息研报…`,
-    quadStatus: { point: "streaming", line: "streaming", plane: "streaming", cube: "streaming" }
+    quadStatus: { point: "streaming", line: "streaming", plane: "streaming", cube: "streaming" },
+    partialReport: {
+      id: "live-cloud-draft",
+      query,
+      mode,
+      englishTerm: empirical.englishTerm || "",
+      title: query,
+      subtitle: "正在基于实证文献编纂四维长卷…",
+      category: "实时编纂中",
+      abstract: (empirical.fullExtract || empirical.enExtract || "").slice(0, 220),
+      hardFacts: empirical.hardFacts,
+      visualAssets: empirical.visualAssets,
+      keyMetrics: [],
+      point: { thesis: "", items: [] },
+      line: { thesis: "", timeline: [], threads: [] },
+      plane: { thesis: "", facets: [], spectrumChart: { bars: [] } },
+      cube: { thesis: "", systemLoops: [], actionBlueprint: [] },
+      references: empirical.references
+    }
   });
 
   const sysPrompt =
@@ -1001,7 +1036,7 @@ export async function runLocalCopilotResearch(bridgeUrl, params, onProgress, sig
       }).catch(() => {});
       throw new Error("已取消");
     }
-    await new Promise((r) => setTimeout(r, 950));
+    await new Promise((r) => setTimeout(r, 650));
     const pollResp = await fetch(bridgeUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1010,17 +1045,32 @@ export async function runLocalCopilotResearch(bridgeUrl, params, onProgress, sig
     });
     const poll = await pollResp.json();
     if (!poll.ok) throw new Error(poll.error || "轮询失败");
+    const job = poll.job || poll;
 
     onProgress?.({
-      phase: poll.phase,
-      message: poll.message,
-      quadStatus: poll.quadStatus,
-      partialReport: poll.partialReport
+      phase: job.phase,
+      message: job.message,
+      quadStatus: job.quadStatus,
+      partialReport: job.partialReport
     });
 
-    if (poll.status === "completed" && poll.report) return poll.report;
-    if (poll.status === "failed" || poll.status === "cancelled") {
-      throw new Error(poll.error || "推演未完成");
+    if (job.status === "completed" && job.report) return job.report;
+    if (job.status === "failed" || job.status === "cancelled") {
+      throw new Error(job.error || "推演未完成");
     }
+  }
+}
+
+export async function fetchLocalVaultReport(bridgeUrl, id) {
+  try {
+    const resp = await fetch(bridgeUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ op: "getReport", payload: { id } })
+    });
+    const data = await resp.json();
+    return data?.ok && data.report ? data.report : null;
+  } catch {
+    return null;
   }
 }
